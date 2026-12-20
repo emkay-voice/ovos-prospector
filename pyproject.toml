@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovos-prospector"
+version = "0.1.0a1"
+description = "OpenVoiceOS' whole ecosystem as answers – OVOS Atlas and OVOS Klondike Mercantile – for an MCP server, a skill or your own code."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [{name = "emkay-voice"}]
+maintainers = [{name = "Andreas Lorensen"}]
+requires-python = ">=3.9"
+keywords = ["ovos", "openvoiceos", "emkay", "mcp", "atlas", "klondike", "skills", "plugins"]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2"]
+test = ["pytest"]
+
+[project.scripts]
+ovos-prospector = "ovos_prospector.server:main"
+
+[project.urls]
+Homepage = "https://github.com/emkay-voice/ovos-prospector"
+Issues = "https://github.com/emkay-voice/ovos-prospector/issues"
+Emkay = "https://github.com/emkay-voice/emkay"
+Atlas = "https://emkay.ai/atlas/"
+Klondike = "https://emkay.ai/klondike/"
+Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-prospector/main/icon.png"
+
+[tool.setuptools]
+packages = ["ovos_prospector"]

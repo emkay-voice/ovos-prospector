@@ -1,167 +1,71 @@
-# ovos-klondike-mercantile-mcp
+# <img src='https://raw.githubusercontent.com/emkay-voice/ovos-prospector/main/icon.png' card_color='#1E2735' width='50' height='50' style='vertical-align:bottom'/> ovos-prospector
 
-> ⚠️ **IDEA STAGE — not built yet, no working code.** This repo captures
-> the design and rationale before writing any of it, following the same
-> pattern as [ovos-mcp-toolbox](https://github.com/andlo/ovos-mcp-toolbox)
-> (WIP status, honest about what does/doesn't exist yet). See that repo's
-> README and TESTING_LOG.md for the live-tested MCP work this builds on.
+OpenVoiceOS' whole ecosystem as answers. It draws on two sources: [OVOS Atlas](https://emkay.ai/atlas/), which reads every OVOS repo's code each night, and [OVOS Klondike Mercantile](https://emkay.ai/klondike/), which lists every OVOS skill and plugin on GitHub and PyPI. You can use it as an **MCP server**, from a **skill**, or from your own Python. Made for [Emkay](https://emkay.ai), works with any OpenVoiceOS.
 
-## The idea
+> **Alpha** – it works and is tested, but its answers may still change shape.
 
-[ovos-klondike-mercantile](https://emkay.ai/klondike/)
-is a global OVOS ecosystem discovery tool - it crawls GitHub, cross-references
-PyPI/the OVOS Skill Store/OVOS Localize, and publishes a regenerated
-`skills.json` every few hours at a stable public URL:
-<https://emkay.ai/klondike/skills.json>.
+## What it answers
 
-Right now that data is only browsable by a human, through the static
-site. **Wrap it in a small stdio MCP server** so an OVOS persona
-(via [ovos-tool-adapters](https://github.com/OpenVoiceOS/ovos-tool-adapters),
-the official MCP/UTCP bridge - see `ovos-mcp-toolbox`'s README for why
-that's the one to use, not a custom bridge) can query it directly, as a
-real tool call, at conversation time.
+| Tool | Answers |
+|---|---|
+| `search` | Which skills, plugins and libraries exist for "fairy tales", "weather" or "home assistant", from the atlas and Klondike together |
+| `repo` | Everything about one repo: what it is, PyPI, each OVOS channel and what holds it back, health, old message names to move, the messages it sends and hears, dependencies, intents, sentences it shares with other skills, settings and recent changes |
+| `message` | Who sends and who hears a bus message, what it is for, its other name and its specification |
+| `impact` | What a change to a repo can reach: the repos built on it, directly and through others |
+| `changes` | What changed in the last nights, in the whole ecosystem or in one repo |
+| `channels` | OpenVoiceOS' stable, testing and alpha channels and their pipelines, or how one repo stands on each |
+| `follow` | Which pipeline stage and skill would take a sentence, in its own language, on a channel, with a second channel side by side if you ask |
+| `installed` | The OVOS packages installed where it runs, and which channel each version belongs to |
 
-## Why this might be smart
+`follow` is the same simulation as the atlas map's *Follow a sentence*. It works from the atlas' data and does not run OVOS. It tells you which skill's own sentences are most like yours, and the way the sentence takes through the pipeline. OVOS' real matchers decide differently in the details. Every answer also says how old its data is (`data_age_hours`).
 
-1. **Answers a real, recurring question.** "Does an OVOS skill for X
-   already exist?" comes up constantly (in this repo's own history -
-   `ovos-common-reading-pipeline-plugin`, the whole tale-provider family,
-   `ovos-skill-fairytales` needing modernisation before Skill Store
-   submission - all decisions that started with "does something like
-   this exist already"). Right now that means opening the site by hand.
-   A persona that can just answer it directly, mid-conversation, is a
-   small but genuine quality-of-life win.
-2. **The hard part is already done.** Crawling, cross-referencing,
-   normalising - all solved, running on a schedule, published at a
-   stable URL. This project is a thin read-only wrapper around data
-   that already exists, not a new data pipeline.
-3. **A real, useful test subject for `ovos-tool-adapters`'s `stdio`
-   transport.** `ovos-mcp-toolbox` (this author's other project) only
-   ever got the `http` transport working and live-tested - `stdio` was
-   listed as "not implemented" the whole time. `ovos-tool-adapters`
-   claims to support `stdio` (subprocess), but that specific path
-   hasn't been exercised by anything in this account's own testing yet.
-   Building a real stdio server here is a legitimate way to find out if
-   it actually works end-to-end, not just read the README and assume it
-   does - consistent with how everything in `ovos-mcp-toolbox` was
-   verified live rather than trusted on paper.
-4. **No hosting problem to solve.** Confirmed while thinking this through:
-   GitHub Pages is static-only, cannot run an MCP server (no POST
-   handling, no server-side execution at all) - a `stdio` server run as
-   a local subprocess sidesteps that entirely. No server to host, no
-   URL to keep alive, no auth to manage.
+## As an MCP server
 
-## Example: how it would be used
+```
+pip install "ovos-prospector[mcp]"
+```
 
-Once published to PyPI, wiring it into a persona is exactly the
-`mcp-server-fetch` pattern from `ovos-tool-adapters`'s own README:
+To use it from Claude Desktop, add it to `claude_desktop_config.json`:
 
 ```json
-{
-  "name": "researcher",
-  "chat_module": "ovos-react-loop",
-  "toolboxes": ["ovos-mcp-toolbox"],
-  "ovos-mcp-toolbox": {
-    "transport": "stdio",
-    "command": "ovos-klondike-mercantile-mcp"
-  }
-}
+{"mcpServers": {"ovos-prospector": {"command": "ovos-prospector"}}}
 ```
 
-No URL, no token, no server to run ahead of time - `ovos-tool-adapters`
-starts the process itself as a subprocess when the persona loads, talks
-stdio JSON-RPC to it, tears it down afterward.
+An OVOS persona can use it through [ovos-tool-adapters](https://github.com/OpenVoiceOS/ovos-tool-adapters)' stdio transport:
 
-Example conversation this would enable:
+```json
+{"toolboxes": ["ovos-mcp-toolbox"], "ovos-mcp-toolbox": {"transport": "stdio", "command": "ovos-prospector"}}
+```
 
-> **User:** "Is there already an OVOS skill that reads fairy tales aloud?"
-> **Persona:** *(calls `search_skills(query="fairy tales")`)* "Yes -
-> `ovos-skill-fairytales` by andlo, tells Hans Christian Andersen and
-> Brothers Grimm tales. There's also a `ovos-common-reading-pipeline-plugin`
-> family with separate Andersen, Grimm, Bechstein, and Cosquin tale
-> providers, if you want more variety."
+It runs on your own machine as a subprocess. There is no server to host and no account. It only reads emkay.ai's public files.
 
-## Sketch (not implemented - illustrates scope, not a real file yet)
-
-Using the official `mcp` Python SDK's `FastMCP` helper, which reduces
-the actual server-hosting boilerplate to almost nothing - most of the
-real work is just the filtering logic over fields the feed already has
-(`tags`, `category`, `connectivity`, `component_type`, `requires_api_key`, ...):
+## From Python
 
 ```python
-from mcp.server.fastmcp import FastMCP
-import requests
+from ovos_prospector import Prospector
 
-mcp = FastMCP("ovos-klondike-mercantile")
-
-FEED_URL = "https://emkay.ai/klondike/skills.json"
-_cache = None  # TODO: real TTL, not "fetch once and hold forever"
-
-def _skills():
-    global _cache
-    if _cache is None:
-        _cache = requests.get(FEED_URL, timeout=10).json()
-    return _cache
-
-@mcp.tool()
-def search_skills(query: str = "", category: str = "", tags: str = "",
-                   connectivity: str = "") -> list[dict]:
-    """Search OVOS skills/plugins by name, description, category, tags,
-    or connectivity requirement (offline/online)."""
-    # TODO: actual filtering logic
-    ...
-
-@mcp.tool()
-def get_skill_details(id: str) -> dict:
-    """Full details for one skill/plugin by its id (as returned by
-    search_skills)."""
-    ...
-
-@mcp.tool()
-def list_categories() -> list[str]:
-    """All distinct category values currently in the feed."""
-    ...
-
-if __name__ == "__main__":
-    mcp.run(transport="stdio")
+p = Prospector()
+p.follow("hvad er klokken", language="da-DK", channel="testing", compare="stable")
+p.repo("ovos-skill-weather")["channels"]
+p.installed()["says"]          # "Mostly stable; ovos-core, ovos-audio are alpha."
 ```
 
-## Open questions (not decided yet)
+Or from a shell: `python -m ovos_prospector follow "wie spät ist es" --language de`.
 
-- **Cache freshness.** The feed regenerates every few hours; the
-  sketch above caches forever per-process. Since `ovos-tool-adapters`
-  starts a fresh subprocess per persona load (per its README's "how it
-  works" - keeps sessions alive *between calls*, not across restarts),
-  this is probably fine in practice, but worth confirming rather than
-  assuming.
-- **Which fields are actually useful as search filters** vs. which are
-  better left as free-text in `get_skill_details`'s output. Needs a
-  look at the real field list in `skills.json` (`tags`, `category`,
-  `connectivity`, `component_type`, `requires_api_key`, `pipeline`,
-  `settings_fields`, ...) with actual usage in mind, not guessed.
-- **Error handling if the feed fetch fails** (network down, GitHub
-  Pages hiccup, malformed JSON from an in-progress regeneration) -
-  should degrade gracefully (empty results + a clear error message
-  back to the LLM), matching `MCPToolBox`'s and `ovos-tool-adapters`'
-  own "missing packages degrade gracefully" philosophy, not crash the
-  whole toolbox.
-- **Whether this needs its own repo long-term**, or could live as a
-  `scripts/` addition inside `ovos-klondike-mercantile` itself, since
-  it's tightly coupled to that project's output format. Leaning
-  separate repo for now (matches the "one skill/tool = one repo"
-  convention already used across this account's other projects), but
-  not firmly decided.
+## Offline and "local only"
 
-## Status
+The files it reads are kept in `~/.cache/ovos-prospector` and fetched again after three hours. If the network is gone, it uses what it kept and says how old that is. With `Prospector(offline=True)`, `ovos-prospector --offline` or `OVOS_PROSPECTOR_OFFLINE=1`, it never fetches anything and uses only what it kept, for an OVOS set to "local only".
 
-- [ ] Nothing implemented yet - this file is the entire content of the
-      repo as of creation
-- [ ] `mcp` SDK's `FastMCP` stdio behaviour not yet verified against
-      `ovos-tool-adapters`'s `stdio` transport specifically (that's the
-      whole point of building this, per "why this might be smart" above)
-- [ ] Not published anywhere, no PyPI package
+## Where the data comes from
+
+- [emkay.ai/atlas/api/](https://emkay.ai/atlas/api/index.json) holds the atlas as JSON, one file per repo, plus the messages, channels and changes. It is remade every night.
+- `sim.json` and `sim-<language>.json` are what following a sentence needs, in 19 languages.
+- [Klondike's skills.json](https://emkay.ai/klondike/skills.json) holds every OVOS skill and plugin found on GitHub and PyPI, renewed every three hours.
+
+## Questions and ideas
+
+Ask, share an idea or show what you made in [Emkay Dev](https://github.com/orgs/emkay-voice/discussions/categories/emkay-dev) in Emkay's discussions – reading needs no account. Something that doesn't work goes in this repo's [issues](https://github.com/emkay-voice/ovos-prospector/issues).
 
 ## License
 
-Apache-2.0 (matches `ovos-klondike-mercantile` and `ovos-mcp-toolbox`),
-once/if this becomes real.
+Apache-2.0. Made by [emkay-voice](https://github.com/emkay-voice), maintained by Andreas Lorensen.
