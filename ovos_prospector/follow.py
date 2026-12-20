@@ -106,10 +106,26 @@ class Follower:
             self._sent[key] = out[:1500]
         return self._sent[key]
 
+    def _index(self):
+        """word -> the intents whose templates have it, so only intents sharing a real word are unfolded and
+        compared (one that shares none can't reach any stage's bar)."""
+        if not hasattr(self, "_idx"):
+            self._idx = {}
+            for k, s in enumerate(self.lang.get("skills") or []):
+                for intent, lines in s[2].items():
+                    for w in set(words(re.sub(r"\{[^}]*\}|<[^>]*>|[()\[\]|]", " ", " ".join(lines)))):
+                        self._idx.setdefault(w, set()).add((k, intent))
+        return self._idx
+
     def guesses(self, text, n=5):
         u, out = words(text), []
-        for s in self.lang.get("skills") or []:
+        heavy = [w for w in u if w not in self.light and not w.startswith("{")]
+        idx = self._index()
+        wanted = set().union(*(idx.get(w, set()) for w in heavy)) if heavy else None
+        for k, s in enumerate(self.lang.get("skills") or []):
             for intent in s[2]:
+                if wanted is not None and (k, intent) not in wanted:
+                    continue
                 best, like = 0.0, ""
                 for x in self.sentences(s, intent):
                     v = self.likeness(u, x)
