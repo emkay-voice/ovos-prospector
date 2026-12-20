@@ -8,11 +8,11 @@
 
 ## The idea
 
-[ovos-klondike-mercantile](https://andlo.github.io/ovos-klondike-mercantile/)
+[ovos-klondike-mercantile](https://emkay.ai/klondike/)
 is a global OVOS ecosystem discovery tool - it crawls GitHub, cross-references
 PyPI/the OVOS Skill Store/OVOS Localize, and publishes a regenerated
 `skills.json` every few hours at a stable public URL:
-<https://andlo.github.io/ovos-klondike-mercantile/skills.json>.
+<https://emkay.ai/klondike/skills.json>.
 
 Right now that data is only browsable by a human, through the static
 site. **Wrap it in a small stdio MCP server** so an OVOS persona
@@ -94,7 +94,7 @@ import requests
 
 mcp = FastMCP("ovos-klondike-mercantile")
 
-FEED_URL = "https://andlo.github.io/ovos-klondike-mercantile/skills.json"
+FEED_URL = "https://emkay.ai/klondike/skills.json"
 _cache = None  # TODO: real TTL, not "fetch once and hold forever"
 
 def _skills():
